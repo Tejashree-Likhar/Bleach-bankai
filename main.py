@@ -126,7 +126,7 @@ class App:
             return
         self.current_bankai = bankai
         palette = [bankai["primary_color"], bankai["secondary_color"], bankai["glow_color"]]
-        self.effect = ExplosionEffect(WIDTH, HEIGHT, palette, particle_count=5000)
+        self.effect = ExplosionEffect(WIDTH, HEIGHT, palette, particle_count=10000)
         self.state = STATE_TRANSITION
 
     def go_to_listening(self):
@@ -186,8 +186,8 @@ class App:
         if not bankai:
             return
 
-        # centerpiece visual
-        vis_rect = pygame.Rect(WIDTH // 2 - 280, HEIGHT // 2 - 220, 560, 440)
+        # centerpiece visual - full screen so patterns can spread out
+        vis_rect = pygame.Rect(0, 0, WIDTH, HEIGHT)
         draw_bankai_visual(self.screen, bankai, vis_rect, self.t)
 
         if dim:

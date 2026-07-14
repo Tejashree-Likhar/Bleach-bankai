@@ -64,7 +64,7 @@ class ExplosionEffect:
             edge_x, edge_y = self._random_edge_point()
             jitter = random.uniform(-25, 25)
             col = self._jitter_color(random.choice(self.palette))
-            radius = random.uniform(0.6, 1.8)  # fine, small particles
+            radius = random.uniform(0.5, 1.3)  # very fine, small particles
             delay = random.uniform(0, 0.35)
             self.particles.append(
                 _Particle(self.cx + jitter, self.cy + jitter,
