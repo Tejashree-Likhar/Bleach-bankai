@@ -174,10 +174,9 @@ class App:
         if self.state == STATE_LISTENING:
             self.draw_listening_screen()
         elif self.state == STATE_TRANSITION:
-            self.draw_display_screen(dim=True)
             self.effect.draw(self.screen)
         elif self.state == STATE_DISPLAY:
-            self.draw_display_screen(dim=False)
+            self.draw_display_screen()
 
         self.draw_bankai_list()
         self.draw_status_bar()
@@ -200,7 +199,7 @@ class App:
         title = self.font_title.render("BANKAI", True, (200, 40, 40))
         self.screen.blit(title, (cx - title.get_width() // 2, 60))
 
-    def draw_display_screen(self, dim):
+    def draw_display_screen(self):
         bankai = self.current_bankai
         if not bankai:
             return
@@ -208,12 +207,6 @@ class App:
         # centerpiece visual - full screen so patterns can spread out
         vis_rect = pygame.Rect(0, 0, WIDTH, HEIGHT)
         draw_bankai_visual(self.screen, bankai, vis_rect, self.t)
-
-        if dim:
-            overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            overlay.fill((0, 0, 0, 120))
-            self.screen.blit(overlay, (0, 0))
-            return
 
         # bottom-left description box: bankai name in its own color,
         # wielder + description text in white
