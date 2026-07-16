@@ -102,24 +102,6 @@ BANKAI_LIST = [
         "image_file": "kamishini_no_yari.png",
     },
     {
-        "id": "sou_zabimaru",
-        "name": "Sou Zabimaru",
-        "name_en": "Twin Kings Snake Tail",
-        "user": "Renji Abarai",
-        "description": (
-            "A skeletal blade paired with a massive bone gauntlet shaped "
-            "like a snake skull on the right arm, and a furry pelt on "
-            "the left shoulder that can manifest a giant gorilla arm."
-        ),
-        "keywords_jp": ["zabimaru"],
-        "keywords_en": ["twin", "kings", "snake", "tail"],
-        "primary_color": (235, 230, 215),
-        "secondary_color": (150, 20, 20),
-        "glow_color": (210, 160, 100),
-        "shape": "skeletal_gauntlet",
-        "image_file": "sou_zabimaru.png",
-    },
-    {
         "id": "hakka_no_togame",
         "name": "Hakka no Togame",
         "name_en": "White Haze Punishment",
@@ -136,27 +118,6 @@ BANKAI_LIST = [
         "glow_color": (220, 240, 255),
         "shape": "ice_maiden",
         "image_file": "hakka_no_togame.png",
-    },
-    {
-        "id": "katen_kyokotsu_karamatsu_shinju",
-        "name": "Katen Kyokotsu: Karamatsu Shinju",
-        "name_en": "Bones of Heavenly Blooming Madness: Withered Pine Lovers' Suicide",
-        "user": "Shunsui Kyoraku",
-        "description": (
-            "Ghostly black shadow tendrils erupt from Shunsui's feet as "
-            "his dual swords point down, darkening everything around him "
-            "into a bleak, theatre-like stage of murky violet and grey."
-        ),
-        "keywords_jp": ["katen", "kyokotsu", "karamatsu", "shinju"],
-        "keywords_en": [
-            "bones", "heavenly", "blooming", "madness",
-            "withered", "pine", "lovers", "suicide",
-        ],
-        "primary_color": (35, 20, 45),
-        "secondary_color": (90, 60, 110),
-        "glow_color": (70, 50, 90),
-        "shape": "shadow_stage",
-        "image_file": "katen_kyokotsu_karamatsu_shinju.png",
     },
     {
         "id": "kannonbiraki_benihime_aratame",

@@ -30,14 +30,16 @@ BURST_TIME = 0.9      # seconds
 
 
 class _Particle:
-    __slots__ = ("x", "y", "start_x", "start_y", "vx", "vy", "color",
-                 "radius", "delay")
+    __slots__ = ("x", "y", "start_x", "start_y", "target_x", "target_y",
+                 "vx", "vy", "color", "radius", "delay")
 
-    def __init__(self, x, y, start_x, start_y, color, radius, delay):
+    def __init__(self, start_x, start_y, target_x, target_y, color, radius, delay):
         self.x = start_x
         self.y = start_y
         self.start_x = start_x
         self.start_y = start_y
+        self.target_x = target_x
+        self.target_y = target_y
         self.vx = 0.0
         self.vy = 0.0
         self.color = color
@@ -62,13 +64,19 @@ class ExplosionEffect:
         self.particles = []
         for _ in range(particle_count):
             edge_x, edge_y = self._random_edge_point()
-            jitter = random.uniform(-25, 25)
+            # each particle converges on its OWN point near the center
+            # (not the exact same shared point) - otherwise every particle
+            # travels a straight line toward one pixel and the whole swarm
+            # keeps its original ring/rectangle arrangement while just
+            # shrinking, which reads as a hollow donut instead of a
+            # gathering ball of light.
+            target_x = self.cx + random.uniform(-32, 32)
+            target_y = self.cy + random.uniform(-32, 32)
             col = self._jitter_color(random.choice(self.palette))
             radius = random.uniform(0.5, 1.3)  # very fine, small particles
             delay = random.uniform(0, 0.35)
             self.particles.append(
-                _Particle(self.cx + jitter, self.cy + jitter,
-                          edge_x, edge_y, col, radius, delay)
+                _Particle(edge_x, edge_y, target_x, target_y, col, radius, delay)
             )
 
         self.flash_alpha = 0
@@ -100,8 +108,8 @@ class ExplosionEffect:
             for p in self.particles:
                 local = max(0.0, min(1.0, (self.t - p.delay) / CONVERGE_TIME))
                 eased = 1 - (1 - local) ** 3  # ease-out cubic
-                p.x = p.start_x + (self.cx - p.start_x) * eased
-                p.y = p.start_y + (self.cy - p.start_y) * eased
+                p.x = p.start_x + (p.target_x - p.start_x) * eased
+                p.y = p.start_y + (p.target_y - p.start_y) * eased
             if progress >= 1.0:
                 self.phase = "flash"
                 self.t = 0.0
@@ -117,7 +125,7 @@ class ExplosionEffect:
                     speed = random.uniform(250, 950)
                     p.vx = math.cos(angle) * speed
                     p.vy = math.sin(angle) * speed
-                    p.x, p.y = self.cx, self.cy
+                    p.x, p.y = p.target_x, p.target_y
 
         elif self.phase == "burst":
             progress = min(1.0, self.t / BURST_TIME)
@@ -138,10 +146,6 @@ class ExplosionEffect:
                 pygame.draw.circle(overlay, (*p.color, 235), (int(p.x), int(p.y)),
                                     max(1, round(p.radius)))
             surface.blit(overlay, (0, 0))
-            glow_r = int(20 + 60 * min(1.0, self.t / CONVERGE_TIME))
-            glow = pygame.Surface((glow_r * 2, glow_r * 2), pygame.SRCALPHA)
-            pygame.draw.circle(glow, (*self.palette[0], 90), (glow_r, glow_r), glow_r)
-            surface.blit(glow, (self.cx - glow_r, self.cy - glow_r))
 
         elif self.phase == "flash":
             flash = pygame.Surface((self.width, self.height), pygame.SRCALPHA)

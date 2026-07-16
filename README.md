@@ -4,13 +4,14 @@ Say a Bankai's name out loud and watch it activate: particles converge
 to the center of the screen, flash, and burst outward to reveal the
 Bankai and its wielder.
 
-- **Top-left** — description of the active Bankai and its user
+- **Bottom-left** — description of the active Bankai and its user
 - **Center** — the Bankai visual (particle-explosion reveal)
-- **Bottom-right** — full Bankai roster, shown as "Japanese - English",
+- **Top-right** — full Bankai roster, shown as "Japanese - English",
   with the active one highlighted
 - **Bottom status bar** — shows the last thing the app heard, for debugging
 
-This is 100% voice-controlled, no camera involved.
+This is 100% voice-controlled, no camera involved. The app launches in
+**fullscreen** at your desktop's resolution by default.
 
 ## 1. Install dependencies
 
@@ -33,7 +34,10 @@ python main.py
 ```
 
 You need an internet connection — voice recognition uses Google's free
-speech API through the `SpeechRecognition` library.
+speech API through the `SpeechRecognition` library. It requests
+multiple transcription candidates per phrase and checks all of them
+against each Bankai's name, which noticeably improves accuracy over
+just using the single best guess.
 
 ## 3. Say a Bankai's name
 
@@ -45,16 +49,14 @@ Recognition is fuzzy on purpose (mishearing "tensor" for "tensa" still
 works), and you only need a couple of the name's key words, not the
 whole phrase, to trigger it.
 
-| Bankai (Japanese)                      | English translation                                                   | User               |
-|-----------------------------------------|--------------------------------------------------------------------------|--------------------|
-| Tensa Zangetsu                          | Heaven Chain Slaying Moon                                              | Ichigo Kurosaki     |
-| Senbonzakura Kageyoshi                  | Vibrant Scape of a Thousand Cherry Blossoms                            | Byakuya Kuchiki     |
-| Daiguren Hyorinmaru                     | Grand Crimson Lotus Ice Ring                                           | Toshiro Hitsugaya   |
-| Kamishini no Yari                       | God-Killing Spear                                                      | Gin Ichimaru        |
-| Sou Zabimaru                            | Twin Kings Snake Tail                                                  | Renji Abarai        |
-| Hakka no Togame                         | White Haze Punishment                                                  | Rukia Kuchiki       |
-| Katen Kyokotsu: Karamatsu Shinju        | Bones of Heavenly Blooming Madness: Withered Pine Lovers' Suicide      | Shunsui Kyoraku     |
-| Kannonbiraki Benihime Aratame           | Goddess of Mercy's Inquisition of the Crimson Princess                 | Kisuke Urahara      |
+| Bankai (Japanese)              | English translation                          | User               |
+|----------------------------------|-------------------------------------------------|--------------------|
+| Tensa Zangetsu                  | Heaven Chain Slaying Moon                       | Ichigo Kurosaki     |
+| Senbonzakura Kageyoshi          | Vibrant Scape of a Thousand Cherry Blossoms     | Byakuya Kuchiki     |
+| Daiguren Hyorinmaru             | Grand Crimson Lotus Ice Ring                    | Toshiro Hitsugaya   |
+| Kamishini no Yari               | God-Killing Spear                               | Gin Ichimaru        |
+| Hakka no Togame                 | White Haze Punishment                           | Rukia Kuchiki       |
+| Kannonbiraki Benihime Aratame   | Goddess of Mercy's Inquisition of the Crimson Princess | Kisuke Urahara |
 
 For example, saying "grand crimson lotus ring" or "god killing spear"
 works just as well as saying the Japanese name. A single generic
@@ -68,7 +70,7 @@ the listening screen.
 ## Controls
 
 - `ESC` — quit
-- `F` — toggle fullscreen
+- `F` — toggle fullscreen / windowed (windowed mode is 1280x720)
 
 ## Adding your own artwork
 
@@ -101,7 +103,7 @@ bleach_bankai_app/
 
 ## Extending it
 
-Adding a 9th Bankai is just a matter of appending a new dict to
+Adding another Bankai is just a matter of appending a new dict to
 `BANKAI_LIST` in `bankai_data.py` (name, name_en, user, description,
 keywords_jp, keywords_en, colors, a `shape`) and, optionally, writing
 a new procedural drawing function in `bankai_renderer.py` for that

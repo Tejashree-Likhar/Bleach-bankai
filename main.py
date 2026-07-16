@@ -27,7 +27,7 @@ from bankai_renderer import draw_bankai_visual
 from particles import ExplosionEffect
 from voice_listener import VoiceListener
 
-WIDTH, HEIGHT = 1280, 720
+WIDTH, HEIGHT = 1280, 720  # fallback size; actual size is set from the desktop at launch
 BG_COLOR = (8, 8, 12)
 FPS = 60
 
@@ -54,11 +54,16 @@ def wrap_text(text, font, max_width):
 
 class App:
     def __init__(self):
+        global WIDTH, HEIGHT
         pygame.init()
         pygame.display.set_caption("Bleach - Bankai Voice Reveal")
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+
+        info = pygame.display.Info()
+        if info.current_w > 0 and info.current_h > 0:
+            WIDTH, HEIGHT = info.current_w, info.current_h
+        self.fullscreen = True
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
         self.clock = pygame.time.Clock()
-        self.fullscreen = False
 
         self.font_title = pygame.font.SysFont("georgia", 46, bold=True)
         self.font_user = pygame.font.SysFont("georgia", 26, italic=True)
@@ -115,9 +120,15 @@ class App:
             pass
 
     def toggle_fullscreen(self):
+        global WIDTH, HEIGHT
         self.fullscreen = not self.fullscreen
-        flags = pygame.FULLSCREEN if self.fullscreen else 0
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), flags)
+        if self.fullscreen:
+            info = pygame.display.Info()
+            WIDTH, HEIGHT = info.current_w, info.current_h
+            self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
+        else:
+            WIDTH, HEIGHT = 1280, 720
+            self.screen = pygame.display.set_mode((WIDTH, HEIGHT), 0)
 
     # ------------------------------------------------------------- state --
     def activate_bankai(self, bankai_id):

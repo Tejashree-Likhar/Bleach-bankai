@@ -38,7 +38,7 @@ def _count_hits(norm, words, keywords, fuzzy_cutoff):
     return found
 
 
-def match_bankai(text, bankai_list, fuzzy_cutoff=0.82, min_en_hits=2):
+def match_bankai(text, bankai_list, fuzzy_cutoff=0.76, min_en_hits=2):
     """
     Returns the best-matching bankai id for a piece of recognized text,
     or None if nothing matches well enough.
@@ -96,16 +96,19 @@ class VoiceListener(threading.Thread):
         self.running = True
         self.recognizer = sr.Recognizer()
         self.recognizer.pause_threshold = 0.8
+        self.recognizer.dynamic_energy_threshold = True
+        self.recognizer.dynamic_energy_adjustment_damping = 0.15
+        self.recognizer.dynamic_energy_adjustment_ratio = 1.5
         self.mic = sr.Microphone(device_index=mic_index)
 
         with self.mic as source:
-            self.recognizer.adjust_for_ambient_noise(source, duration=1.0)
+            self.recognizer.adjust_for_ambient_noise(source, duration=1.5)
 
     def run(self):
         while self.running:
             try:
                 with self.mic as source:
-                    audio = self.recognizer.listen(source, timeout=5, phrase_time_limit=6)
+                    audio = self.recognizer.listen(source, timeout=5, phrase_time_limit=8)
             except sr.WaitTimeoutError:
                 continue
             except Exception as exc:  # microphone hiccup, keep the thread alive
@@ -117,7 +120,7 @@ class VoiceListener(threading.Thread):
                 break
 
             try:
-                text = self.recognizer.recognize_google(audio)
+                result = self.recognizer.recognize_google(audio, show_all=True)
             except sr.UnknownValueError:
                 continue
             except sr.RequestError as exc:
@@ -125,13 +128,23 @@ class VoiceListener(threading.Thread):
                 time.sleep(2)
                 continue
 
+            alternatives = [alt["transcript"] for alt in result.get("alternative", [])] \
+                if result else []
+            if not alternatives:
+                continue
+
+            text = alternatives[0]
             self.queue.put(("heard", text))
 
-            if is_reset_phrase(text):
+            if any(is_reset_phrase(alt) for alt in alternatives):
                 self.queue.put(("reset", None))
                 continue
 
-            match = match_bankai(text, self.bankai_list)
+            match = None
+            for alt in alternatives:
+                match = match_bankai(alt, self.bankai_list)
+                if match:
+                    break
             if match:
                 self.queue.put(("bankai", match))
 

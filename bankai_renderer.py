@@ -115,6 +115,16 @@ def _scatter_particles(surface, rect, count, colors, t, mode="sparkle",
             y = base_y + math.sin(t * 1.5 + i) * 14
             _draw_petal(surface, x, y, size, color, angle=180 + math.sin(t + i) * 20)
 
+        elif mode == "drift":
+            # each particle drifts in its own fixed direction and wraps around,
+            # giving an ambient field that continuously covers the whole screen
+            ang = i * 2.399963  # golden angle -> evenly spread directions
+            dx = math.cos(ang) * speed
+            dy = math.sin(ang) * speed
+            x = (base_x + dx * t) % rect.width + rect.left
+            y = (base_y + dy * t) % rect.height + rect.top
+            pygame.draw.circle(surface, color, (int(x), int(y)), max(1, int(size)))
+
         elif mode == "orbit":
             angle = t * 1.1 + i * 0.61
             dist = rnd.uniform(20, max_dist)
@@ -217,21 +227,55 @@ def _draw_sword_slim(surface, bankai, rect, t):
 
 
 def _draw_needle_streak(surface, bankai, rect, t):
-    """Kamishini no Yari - a big wide tree, sliced by a lightning-fast extending blade."""
+    """Kamishini no Yari - a wide, branching tree; a fast blade slices it and leaves fall."""
     primary = bankai["primary_color"]
     secondary = bankai["secondary_color"]
     cx, cy = rect.center
 
-    trunk_top = (cx, cy - 60)
-    trunk_bottom = (cx, cy + 200)
-    pygame.draw.line(surface, (95, 65, 40), trunk_bottom, trunk_top, 22)
-    for i in range(7):
-        bx = cx + (i - 3) * 50
-        by = cy - 60 - abs(i - 3) * 16
-        pygame.draw.line(surface, (95, 65, 40), (cx, cy - 60), (bx, by - 20), 9)
-        pygame.draw.circle(surface, (70, 125, 65), (int(bx), int(by - 56)), 58)
+    trunk_base_y = cy + 210
+    trunk_top_y = cy - 10
+    trunk_base_w = 90
+    trunk_top_w = 46
 
-    phase = (t * 1.0) % 1.0
+    pygame.draw.ellipse(surface, (70, 130, 70), pygame.Rect(cx - 260, trunk_base_y - 16, 520, 80))
+
+    # wide solid trunk (tapered trapezoid) with a little organic wobble on the edges
+    left_pts, right_pts = [], []
+    for s in range(9):
+        frac = s / 8
+        y = trunk_base_y - frac * (trunk_base_y - trunk_top_y)
+        half_w = (trunk_base_w * (1 - frac) + trunk_top_w * frac) / 2
+        wobble = math.sin(frac * 5) * 5
+        left_pts.append((cx - half_w + wobble, y))
+        right_pts.append((cx + half_w + wobble, y))
+    pygame.draw.polygon(surface, (105, 78, 50), left_pts + right_pts[::-1])
+    for k in range(3):
+        bark_pts = [(x + (k - 1) * 14, y) for x, y in left_pts[1:-1]]
+        pygame.draw.lines(surface, (85, 60, 38), False, bark_pts, 3)
+
+    # several distinct branches spreading out from the top of the trunk,
+    # each ending in its own leafy cluster
+    rnd = random.Random(5)
+    leaf_tones = [(70, 185, 165), (55, 160, 145), (95, 200, 180), (45, 140, 130), (110, 210, 190)]
+    branch_defs = [(-150, -60, 46), (-70, -130, 58), (0, -155, 66), (75, -128, 58), (150, -55, 46)]
+    for bi, (bx, by, bsize) in enumerate(branch_defs):
+        end_x, end_y = cx + bx, trunk_top_y + by
+        mid_x, mid_y = cx + bx * 0.5, trunk_top_y + by * 0.6
+        pygame.draw.lines(surface, (95, 70, 45), False,
+                           [(cx, trunk_top_y), (mid_x, mid_y), (end_x, end_y)], 10)
+        for j in range(4):
+            ang = rnd.uniform(0, math.tau)
+            dist = rnd.uniform(0, bsize * 0.5)
+            lx = end_x + math.cos(ang) * dist
+            ly = end_y + math.sin(ang) * dist * 0.6
+            r = rnd.uniform(bsize * 0.45, bsize * 0.75)
+            pygame.draw.circle(surface, leaf_tones[(bi + j) % len(leaf_tones)], (int(lx), int(ly)), int(r))
+
+    _glow(surface, (cx - 40, trunk_top_y - 160), 110, (210, 255, 245), 55)
+
+    canopy_cx, canopy_cy = cx, trunk_top_y - 100
+
+    phase = (t * 0.7) % 1.0
     if phase < 0.4:
         prog = phase / 0.4
         start = (rect.left + 60, rect.centery - 170)
@@ -254,28 +298,58 @@ def _draw_needle_streak(surface, bankai, rect, t):
                           (30, rect.height * 0.28), (rect.width - 30, rect.height * 0.78), 6)
         surface.blit(s, rect.topleft)
 
+    # a handful of leaves fall from the canopy after the slice and gather on the ground
+    if phase >= 0.42:
+        fall_prog = min(1.0, (phase - 0.42) / 0.5)
+        ground_y = trunk_base_y - 6
+        lrnd = random.Random(9)
+        for i in range(14):
+            start_x = canopy_cx + lrnd.uniform(-160, 160)
+            start_y = canopy_cy + lrnd.uniform(-50, 50)
+            ground_x = cx + lrnd.uniform(-100, 100)
+            delay = i * 0.03
+            p = max(0.0, min(1.0, (fall_prog - delay) / max(0.05, 1 - delay)))
+            ease = p * p * (3 - 2 * p)  # smoothstep
+            x = start_x + (ground_x - start_x) * ease + math.sin(t * 6 + i) * 6 * (1 - ease)
+            y = start_y + (ground_y - start_y) * ease
+            pygame.draw.circle(surface, leaf_tones[i % len(leaf_tones)], (int(x), int(y)), 5)
+
 
 # ------------------------------------------------------------ petal cloud --
+def _draw_blade_pillar(surface, x, base_y, height, width, primary, secondary):
+    tip = (x, base_y - height)
+    left = (x - width / 2, base_y)
+    right = (x + width / 2, base_y)
+    pygame.draw.polygon(surface, primary, [tip, left, right])
+    pygame.draw.polygon(surface, secondary, [tip, left, right], 2)
+    highlight = tuple(min(255, c + 40) for c in secondary)
+    pygame.draw.line(surface, highlight, tip, (x, base_y - height * 0.12), 2)
+
+
 def _draw_petal_cloud(surface, bankai, rect, t):
-    """Senbonzakura Kageyoshi - katana rows on both edges, wind-blown petals through the gap."""
+    """Senbonzakura Kageyoshi - a tight pathway of single blades, open down the middle."""
     primary = bankai["primary_color"]
     secondary = bankai["secondary_color"]
+    cx = rect.centerx
 
-    rows = 7
-    spacing = rect.height / (rows + 1)
-    for i in range(rows):
-        y = rect.top + spacing * (i + 1)
-        _draw_single_sword(surface, rect.left + 40, y, -90, 150, (45, 45, 50), secondary)
-        _draw_single_sword(surface, rect.right - 40, y, -90, 150, (45, 45, 50), secondary)
+    n = 12
+    front_left_x = rect.left + 24
+    back_left_x = cx - 150
+    front_right_x = rect.right - 24
+    back_right_x = cx + 150
 
-    for i in range(8):
-        x = rect.left + rect.width * (i + 0.5) / 8 + math.sin(t + i) * 18
-        glow = pygame.Surface((5, rect.height), pygame.SRCALPHA)
-        glow.fill((*secondary, 35))
-        surface.blit(glow, (x, rect.top))
+    for i in range(n):
+        f = i / (n - 1)
+        # first pillar spans the full screen height top to bottom, then shrinks a little each step
+        height = rect.height * (1 - f * 0.70)
+        width = 22 * (1 - f * 0.5)
+        lx = front_left_x + (back_left_x - front_left_x) * f
+        rx = front_right_x + (back_right_x - front_right_x) * f
+        _draw_blade_pillar(surface, lx, rect.bottom, height, width, primary, secondary)
+        _draw_blade_pillar(surface, rx, rect.bottom, height, width, primary, secondary)
 
-    _scatter_particles(surface, rect, 220, [primary, secondary], t,
-                        mode="wind_left", speed=100, size_range=(6, 13), seed=2)
+    _scatter_particles(surface, rect, 240, [primary, secondary], t,
+                        mode="wind_left", speed=100, size_range=(2, 4), seed=2)
 
 
 # -------------------------------------------------------------- ice dragon -
@@ -294,41 +368,6 @@ def _draw_ice_dragon(surface, bankai, rect, t):
         _draw_ice_flower(surface, cx + ox, cy, 78, primary, secondary, t + i)
 
 
-# --------------------------------------------------------- skeletal beast --
-def _draw_skeletal_gauntlet(surface, bankai, rect, t):
-    """Sou Zabimaru - one white baboon+snake body; fine red sparks swirl both behind and in front of it."""
-    secondary = bankai["secondary_color"]
-    body_color = (250, 250, 245)
-    cx, cy = rect.center
-
-    spark_colors = [secondary, (255, 110, 110)]
-    _scatter_particles(surface, rect, 260, spark_colors, t, mode="orbit", size_range=(1, 2), seed=4)
-    _scatter_particles(surface, rect, 160, spark_colors, t, mode="sparkle", size_range=(1, 2), seed=14)
-
-    pygame.draw.ellipse(surface, body_color, pygame.Rect(cx - 60, cy - 40, 120, 120))
-    pygame.draw.circle(surface, body_color, (cx, cy - 90), 46)
-    pygame.draw.circle(surface, (230, 190, 190), (cx, cy - 78), 26)
-    pygame.draw.circle(surface, (20, 20, 20), (cx - 12, cy - 90), 4)
-    pygame.draw.circle(surface, (20, 20, 20), (cx + 12, cy - 90), 4)
-    pygame.draw.circle(surface, body_color, (cx - 46, cy - 118), 15)
-    pygame.draw.circle(surface, body_color, (cx + 46, cy - 118), 15)
-
-    # the snake tail is the same white/cream - one joined body, not two colors
-    pts = []
-    for i in range(16):
-        tx = cx + 70 + i * 11
-        ty = cy + 40 + math.sin(t * 2 + i * 0.6) * 20 - i * 2
-        pts.append((tx, ty))
-    pygame.draw.lines(surface, body_color, False, pts, 9)
-    hx, hy = pts[-1]
-    pygame.draw.circle(surface, body_color, (int(hx), int(hy)), 13)
-    pygame.draw.circle(surface, (20, 20, 20), (int(hx) + 4, int(hy) - 4), 2)
-    pygame.draw.line(surface, secondary, (hx + 8, hy + 3), (hx + 18, hy + 8), 2)
-
-    # foreground sparks - drawn in front of the body for depth
-    _scatter_particles(surface, rect, 120, spark_colors, t, mode="orbit", size_range=(1, 2), seed=21)
-
-
 # ----------------------------------------------------------- ice maiden ---
 def _draw_ice_maiden(surface, bankai, rect, t):
     """Hakka no Togame - the whole screen is falling snow, nothing but the blizzard."""
@@ -343,56 +382,6 @@ def _draw_ice_maiden(surface, bankai, rect, t):
         bx = rnd.uniform(rect.left, rect.right)
         by = (rnd.uniform(0, rect.height) + t * 42) % rect.height + rect.top
         _draw_snowflake(surface, bx, by, 9, secondary)
-
-
-# ----------------------------------------------------------- shadow stage -
-def _draw_shadow_stage(surface, bankai, rect, t):
-    """Katen Kyokotsu: Karamatsu Shinju - seated figure whose shadow keeps crawling outward."""
-    primary = bankai["primary_color"]
-    secondary = bankai["secondary_color"]
-    tendril_color = tuple(min(255, c + 55) for c in secondary)
-    cx = rect.centerx
-    base_y = rect.centery + 70
-
-    _glow(surface, (cx, base_y - 40), 170, secondary, 65)
-
-    rnd = random.Random(3)
-    n = 16
-    cycle = 3.2
-    growth_time = 2.0
-    for i in range(n):
-        angle = rnd.uniform(-65, 65) if i % 2 == 0 else rnd.uniform(115, 245)
-        length = rnd.uniform(160, rect.width * 0.46)
-        delay = (i / n) * cycle * 0.75
-        elapsed = (t - delay) % cycle
-        prog = max(0.0, min(1.0, elapsed / growth_time))
-        if prog <= 0.01:
-            continue
-        ang_rad = math.radians(angle)
-        segs = 7
-        cur_len = length * prog
-        pts = [(cx, base_y)]
-        for s in range(1, segs + 1):
-            frac = s / segs
-            dist = cur_len * frac
-            jitter = math.sin(i * 3 + s * 2) * 10 + math.sin(t * 1.4 + i) * 2
-            x = cx + math.cos(ang_rad) * dist + jitter
-            y = base_y + math.sin(ang_rad) * dist * 0.32
-            pts.append((x, y))
-        pygame.draw.lines(surface, tendril_color, False, pts, 5)
-
-    pygame.draw.polygon(surface, (240, 240, 240), [
-        (cx - 44, base_y), (cx + 44, base_y), (cx + 28, base_y - 78), (cx - 28, base_y - 78)
-    ])
-    pygame.draw.polygon(surface, primary, [
-        (cx - 28, base_y - 78), (cx + 28, base_y - 78), (cx + 20, base_y - 112), (cx - 20, base_y - 112)
-    ])
-    pygame.draw.circle(surface, (230, 200, 190), (cx, base_y - 128), 20)
-    pygame.draw.line(surface, (190, 25, 35), (cx - 44, base_y - 22), (cx + 44, base_y - 34), 5)
-
-    for i in range(6):
-        sy = base_y - 155 - i * 10 - math.sin(t * 3 + i) * 4
-        pygame.draw.circle(surface, (170, 15, 15), (cx + (i % 3 - 1) * 6, int(sy)), 2)
 
 
 # ------------------------------------------------------------ giant woman -
@@ -453,8 +442,6 @@ _SHAPE_HANDLERS = {
     "petal_cloud": _draw_petal_cloud,
     "ice_dragon": _draw_ice_dragon,
     "needle_streak": _draw_needle_streak,
-    "skeletal_gauntlet": _draw_skeletal_gauntlet,
     "ice_maiden": _draw_ice_maiden,
-    "shadow_stage": _draw_shadow_stage,
     "giant_woman": _draw_giant_woman,
 }
