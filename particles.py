@@ -24,16 +24,16 @@ import math
 import random
 import pygame
 
-CONVERGE_TIME = 1.1   # seconds
+CONVERGE_TIME = 1.3   # seconds
 FLASH_TIME = 0.18     # seconds
 BURST_TIME = 0.9      # seconds
 
 
 class _Particle:
     __slots__ = ("x", "y", "start_x", "start_y", "target_x", "target_y",
-                 "vx", "vy", "color", "radius", "delay")
+                 "vx", "vy", "color", "radius", "delay", "travel_time")
 
-    def __init__(self, start_x, start_y, target_x, target_y, color, radius, delay):
+    def __init__(self, start_x, start_y, target_x, target_y, color, radius, delay, travel_time):
         self.x = start_x
         self.y = start_y
         self.start_x = start_x
@@ -44,7 +44,8 @@ class _Particle:
         self.vy = 0.0
         self.color = color
         self.radius = radius
-        self.delay = delay  # slight stagger so it doesn't look robotic
+        self.delay = delay
+        self.travel_time = travel_time
 
 
 class ExplosionEffect:
@@ -74,9 +75,16 @@ class ExplosionEffect:
             target_y = self.cy + random.uniform(-32, 32)
             col = self._jitter_color(random.choice(self.palette))
             radius = random.uniform(0.5, 1.3)  # very fine, small particles
-            delay = random.uniform(0, 0.35)
+            # particles start their inward trip at wildly different times
+            # (spread across most of the convergence window) and each
+            # takes a different amount of time to arrive - this keeps
+            # them from moving as a single synchronized wavefront, which
+            # is what reads as a shrinking ring/donut instead of particles
+            # gradually gathering into a forming ball of light.
+            delay = random.uniform(0, CONVERGE_TIME * 0.65)
+            travel_time = random.uniform(0.3, 0.55)
             self.particles.append(
-                _Particle(edge_x, edge_y, target_x, target_y, col, radius, delay)
+                _Particle(edge_x, edge_y, target_x, target_y, col, radius, delay, travel_time)
             )
 
         self.flash_alpha = 0
@@ -106,7 +114,7 @@ class ExplosionEffect:
         if self.phase == "converge":
             progress = min(1.0, self.t / CONVERGE_TIME)
             for p in self.particles:
-                local = max(0.0, min(1.0, (self.t - p.delay) / CONVERGE_TIME))
+                local = max(0.0, min(1.0, (self.t - p.delay) / p.travel_time))
                 eased = 1 - (1 - local) ** 3  # ease-out cubic
                 p.x = p.start_x + (p.target_x - p.start_x) * eased
                 p.y = p.start_y + (p.target_y - p.start_y) * eased

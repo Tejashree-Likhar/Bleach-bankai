@@ -11,7 +11,9 @@ Bankai and its wielder.
 - **Bottom status bar** — shows the last thing the app heard, for debugging
 
 This is 100% voice-controlled, no camera involved. The app launches in
-**fullscreen** at your desktop's resolution by default.
+**borderless fullscreen** at your desktop's resolution by default (a
+normal window sized to fill the screen, not exclusive fullscreen - so
+screen recorders and alt-tab work normally).
 
 ## 1. Install dependencies
 
@@ -70,7 +72,7 @@ the listening screen.
 ## Controls
 
 - `ESC` — quit
-- `F` — toggle fullscreen / windowed (windowed mode is 1280x720)
+- `F` — toggle borderless fullscreen / windowed (windowed mode is 1280x720)
 
 ## Adding your own artwork
 

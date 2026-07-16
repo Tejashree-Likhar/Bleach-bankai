@@ -9,7 +9,7 @@ top-right.
 
 Controls:
     ESC         quit
-    F           toggle fullscreen
+    F           toggle fullscreen (borderless, screen-recorder friendly) / windowed
     Say "reset" / "go back" / "idle"   return to the listening screen
 
 Run:
@@ -17,6 +17,7 @@ Run:
 """
 
 import math
+import os
 import queue
 import sys
 
@@ -55,6 +56,7 @@ def wrap_text(text, font, max_width):
 class App:
     def __init__(self):
         global WIDTH, HEIGHT
+        os.environ["SDL_VIDEO_WINDOW_POS"] = "0,0"
         pygame.init()
         pygame.display.set_caption("Bleach - Bankai Voice Reveal")
 
@@ -62,7 +64,13 @@ class App:
         if info.current_w > 0 and info.current_h > 0:
             WIDTH, HEIGHT = info.current_w, info.current_h
         self.fullscreen = True
-        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
+        # NOFRAME (borderless window sized to the desktop) instead of
+        # exclusive pygame.FULLSCREEN: exclusive fullscreen is what many
+        # screen recorders can't capture, and it force-minimizes the app
+        # whenever another window (a recorder's overlay, alt-tab, etc.)
+        # tries to take focus. A borderless window behaves like a normal
+        # window for capture/alt-tab purposes while still filling the screen.
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.NOFRAME)
         self.clock = pygame.time.Clock()
 
         self.font_title = pygame.font.SysFont("georgia", 46, bold=True)
@@ -125,7 +133,7 @@ class App:
         if self.fullscreen:
             info = pygame.display.Info()
             WIDTH, HEIGHT = info.current_w, info.current_h
-            self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN)
+            self.screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.NOFRAME)
         else:
             WIDTH, HEIGHT = 1280, 720
             self.screen = pygame.display.set_mode((WIDTH, HEIGHT), 0)
